@@ -35,6 +35,7 @@ import com.auraos.tahir.system.AuraWakeWordService
 import com.auraos.tahir.system.FloatingOrbService
 import com.auraos.tahir.system.AuraScreenRecorderService
 import com.auraos.tahir.system.ProactiveContextEngine
+import com.auraos.tahir.system.RoomPresenceRadar
 import com.auraos.tahir.system.WellnessGuardian
 import com.auraos.tahir.ui.components.AuraPersonaSquad
 import com.auraos.tahir.ui.components.AuraSquadPersona
@@ -1054,6 +1055,13 @@ class AuraLiveForegroundService : Service() {
                                 out.addProperty("ok", true)
                                 out.addProperty("result", "Copied ready Google Workspace script with your token, opened Apps Script, and dispatched Setup Architect Swarm.")
                             }
+                        }
+
+                        "scan_room_people" -> {
+                            val resetVoices = args.get("reset_voices")?.asString.equals("true", ignoreCase = true)
+                            AuraRuntimeHub.pushAgentActivity("Iris · Scanning Radio Waves & Room Voices (Camera-Free)")
+                            val radarReport = RoomPresenceRadar.scanRoomPeople(applicationContext, resetVoices)
+                            radarReport.entrySet().forEach { (k, v) -> out.add(k, v) }
                         }
 
                         "run_parallel_mission" -> {

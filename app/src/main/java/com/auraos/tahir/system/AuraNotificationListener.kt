@@ -112,6 +112,14 @@ class AuraNotificationListener : NotificationListenerService() {
             )
         recentNotifications.add(captured)
         runCatching { onNewNotificationCallback?.invoke(captured) }
+        runCatching {
+            MerchantUpiAutoVerifier.onNotificationCaptured(
+                applicationContext,
+                captured.packageName,
+                captured.title,
+                captured.text
+            )
+        }
         while (recentNotifications.size > 40) {
             recentNotifications.removeAt(0)
         }

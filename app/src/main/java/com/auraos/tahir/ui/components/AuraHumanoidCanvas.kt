@@ -127,6 +127,7 @@ fun AuraHumanoidCanvas(
         "lyra" -> Triple(Color(0xFFFB7185), Color(0xFFFDA4AF), Color(0xFFF472B6))
         "apex" -> Triple(Color(0xFF38BDF8), Color(0xFF7DD3FC), Color(0xFFF59E0B))
         "vex" -> Triple(Color(0xFFC084FC), Color(0xFFE9D5FF), Color(0xFF9333EA))
+        "shadow" -> Triple(Color(0xFF10B981), Color(0xFF6EE7B7), Color(0xFF047857))
         else -> Triple(Color(0xFFEF4444), Color(0xFFFCA5A5), Color(0xFFCBD5E1)) // ULTRON
     }
 
@@ -251,7 +252,7 @@ fun AuraHumanoidCanvas(
 
     Box(
         modifier = modifier
-            .size(248.dp)
+            .fillMaxSize()
             .shadow(
                 elevation = if (isSpeaking) 22.dp else 14.dp,
                 shape = frameShape,
@@ -272,7 +273,7 @@ fun AuraHumanoidCanvas(
             val h = size.height
             val cx = w * 0.5f
             val cy = h * 0.49f
-            val scale = w * 0.44f
+            val scale = minOf(w, h) * 0.50f
 
             // 1. Deep Obsidian Studio Space + Pulsing Core Halo
             drawRect(

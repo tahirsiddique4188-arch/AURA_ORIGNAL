@@ -8,6 +8,7 @@ import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
+import com.auraos.tahir.system.RoomPresenceRadar
 import android.media.AudioTrack
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
@@ -122,7 +123,7 @@ class LiveAudioEngine(
     }
 
     /**
-     * Real-time Voice DSP Filtering for 6-Persona Squad:
+     * Real-time Voice DSP Filtering for 7-Persona Squad:
      * - female_melodious / female_bright / female_warm: smooth presence & warm clarity EQ
      * - male_deep / male_heavy_intense: rich bass boost + lower pitch (even deeper in angry mode)
      * - ultron_metallic: heavy sub-bass + subtle metallic tactical resonance
@@ -413,6 +414,11 @@ class LiveAudioEngine(
                     val chunk = buffer.copyOf(read)
                     val rms = calculateNormalizedRms(chunk)
 
+                    if (RoomPresenceRadar.isSonarListening.get()) {
+                        RoomPresenceRadar.ingestSonarEchoPcm(chunk)
+                        onInputAmplitude((rms * 1.4f).coerceIn(0.15f, 0.95f))
+                        continue
+                    }
                     if (rms >= USER_SPEECH_RMS_THRESHOLD) {
                         onInputAmplitude(rms)
                         if (speechStartMs == 0L) speechStartMs = now
@@ -426,6 +432,7 @@ class LiveAudioEngine(
                                 onPcmInputChunk(preRoll.removeFirst())
                             }
                         }
+                        RoomPresenceRadar.ingestHumanSpeechPcm(chunk, rms)
                         onPcmInputChunk(chunk)
                     } else if (gateOpen) {
                         val silentDuration = now - lastLoudMs

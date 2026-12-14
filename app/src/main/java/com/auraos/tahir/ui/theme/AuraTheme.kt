@@ -65,7 +65,7 @@ object AuraColors {
             accentDeep = Color(0xFFB45309),
             secondaryGlow = Color(0xFF93C5FD)
         )
-        // VEX SHADOW — Soft Amethyst Violet on Crisp Pearl
+        // VEX — Soft Amethyst Violet on Crisp Pearl
         "bold_symbiote" -> PersonaSoftPalette(
             canvasPearl = Color(0xFFF8F8FC),
             canvasMist = Color(0xFFF3F0FA),
@@ -73,6 +73,15 @@ object AuraColors {
             accentSoft = Color(0xFFF3E8FF),
             accentDeep = Color(0xFF7E22CE),
             secondaryGlow = Color(0xFFC084FC)
+        )
+        // SHADOW — Stealth Emerald-Slate on Crisp Pearl
+        "stealth_shadow" -> PersonaSoftPalette(
+            canvasPearl = Color(0xFFF6FAF8),
+            canvasMist = Color(0xFFEDF5F2),
+            accentCore = Color(0xFF059669),
+            accentSoft = Color(0xFFD1FAE5),
+            accentDeep = Color(0xFF047857),
+            secondaryGlow = Color(0xFF34D399)
         )
         // ULTRON — Crimson-Steel Accent on Crisp Pearl
         "tactical_ultron" -> PersonaSoftPalette(

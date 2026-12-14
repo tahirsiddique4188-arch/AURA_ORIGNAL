@@ -111,7 +111,7 @@ object AuraPersonaSquad {
         ),
         AuraSquadPersona(
             id = "vex",
-            name = "VEX SHADOW",
+            name = "VEX",
             role = "High-Intensity Protector",
             gender = "Male",
             dspProfile = "male_heavy_intense",
@@ -120,7 +120,20 @@ object AuraPersonaSquad {
             orbStyle = "nebula_core",
             primaryColor = Color(0xFF7E22CE),
             softColor = Color(0xFFF3E8FF),
-            entryLine = "VEX SHADOW · HIGH-INTENSITY MODE"
+            entryLine = "VEX · HIGH-INTENSITY MODE"
+        ),
+        AuraSquadPersona(
+            id = "shadow",
+            name = "SHADOW",
+            role = "Stealth Recon Sentinel",
+            gender = "Male",
+            dspProfile = "male_deep",
+            soulId = "stealth_shadow",
+            voiceName = "Puck",
+            orbStyle = "neural_swarm",
+            primaryColor = Color(0xFF047857),
+            softColor = Color(0xFFD1FAE5),
+            entryLine = "SHADOW · STEALTH RECON ONLINE"
         ),
         AuraSquadPersona(
             id = "ultron",
@@ -140,8 +153,9 @@ object AuraPersonaSquad {
     fun resolveByKeyword(query: String): AuraSquadPersona? {
         val q = query.lowercase().trim()
         return when {
-            q.contains("ultron") || q.contains("আলট্রন") || q.contains("আল্ট্রন") -> ALL_PERSONAS[5]
-            q.contains("vex") || q.contains("shadow") || q.contains("venom") || q.contains("ভেনম") || q.contains("symbiote") -> ALL_PERSONAS[4]
+            q.contains("ultron") || q.contains("আলট্রন") || q.contains("আল্ট্রন") -> ALL_PERSONAS[6]
+            q.contains("shadow") || q.contains("শ্যাডো") || q.contains("স্যাডো") || q.contains("stealth") -> ALL_PERSONAS[5]
+            q.contains("vex") || q.contains("ভেক্স") || q.contains("venom") || q.contains("ভেনম") || q.contains("symbiote") -> ALL_PERSONAS[4]
             q.contains("apex") || q.contains("অ্যাপেক্স") || q.contains("orion") || q.contains("butler") -> ALL_PERSONAS[3]
             q.contains("lyra") || q.contains("লায়রা") || q.contains("লাইরা") || q.contains("maya") || q.contains("মায়া") || q.contains("partner") -> ALL_PERSONAS[2]
             q.contains("nova") || q.contains("নোভা") || q.contains("friday") -> ALL_PERSONAS[1]

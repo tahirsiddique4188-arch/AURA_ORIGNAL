@@ -67,6 +67,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -91,7 +92,11 @@ import com.auraos.tahir.brain.AuraMemoryStore
 import com.auraos.tahir.config.AuraConfigStore
 import com.auraos.tahir.config.GeminiKeyPool
 import com.auraos.tahir.config.WorkspaceSetupHelper
+import com.auraos.tahir.system.AuraLicenseManager
 import com.auraos.tahir.system.PermissionCategory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.auraos.tahir.system.PermissionItemStatus
 import com.auraos.tahir.system.PermissionManager
 import com.auraos.tahir.ui.AuraViewModel
@@ -341,18 +346,11 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "6-Persona Voice Squad (3F · 3M)",
+                            text = "7-Persona Voice Squad (3F · 4M)",
                             color = AuraColors.InkPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1
-                        )
-                        Text(
-                            text = "Tap or call any teammate in Live mode",
-                            color = AuraColors.InkSecondary,
-                            fontSize = 11.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Spacer(Modifier.width(8.dp))
@@ -492,7 +490,6 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("AI Engine & Key Pool", color = AuraColors.InkPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text("$liveModelDisplay · Swarm: ${swarmProvider.replaceFirstChar { it.uppercase() }}", color = AuraColors.InkSecondary, fontSize = 11.sp)
                     }
                     Surface(
                         shape = RoundedCornerShape(10.dp),
@@ -532,7 +529,6 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Google Workspace & YouTube", color = AuraColors.InkPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text("Gmail · Calendar · YouTube · Sheets · Docs · Drive", color = AuraColors.InkSecondary, fontSize = 11.sp)
                     }
                     Surface(
                         shape = RoundedCornerShape(10.dp),
@@ -559,7 +555,6 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Windows PC Bridge", color = AuraColors.InkPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text("Pair Code: ${pcPairCode.ifBlank { "AURA-PC-01" }} · Firebase Realtime Sync", color = AuraColors.InkSecondary, fontSize = 11.sp)
                 }
                 Surface(
                     shape = RoundedCornerShape(10.dp),
@@ -588,7 +583,6 @@ fun SettingsScreen(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text("Orb Visual, Wake Word & Safety", color = AuraColors.InkPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text("$activeOrbLabel · Wellness · SOS · Consciousness", color = AuraColors.InkSecondary, fontSize = 11.sp)
                     }
                 }
                 Text("Edit", color = AuraColors.LavenderDeep, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -605,7 +599,6 @@ fun SettingsScreen(
             ) {
                 Column {
                     Text("Voice & Mood Studio", color = AuraColors.InkPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text("29 Voices · $activeMoodTitle Mood", color = AuraColors.InkSecondary, fontSize = 11.sp)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -794,6 +787,38 @@ fun SettingsScreen(
             }
         }
 
+        // 6. LIFETIME LICENSE & OWNER UPI AUTO-VERIFIER CARD
+        val licState = remember(activeSheet) { AuraLicenseManager.loadState(context) }
+        BentoCard(onClick = { activeSheet = "license" }) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = "Lifetime License & Auto-UPI",
+                        color = AuraColors.InkPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (licState.isLifetimeActive) AuraColors.MintPill else AuraColors.LavenderSoft
+                ) {
+                    Text(
+                        text = if (licState.isLifetimeActive) "LIFETIME" else "ACTIVATE",
+                        color = if (licState.isLifetimeActive) AuraColors.MintText else AuraColors.LavenderDeep,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+        }
+
         Spacer(Modifier.height(16.dp))
     }
 
@@ -815,6 +840,95 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 when (activeSheet) {
+                    "license" -> {
+                        val initLic = remember { AuraLicenseManager.loadState(context) }
+                        var storeFbUrl by remember { mutableStateOf(initLic.storeFirebaseUrl) }
+                        var licKeyIn by remember { mutableStateOf(initLic.licenseKey) }
+                        var licEmailIn by remember { mutableStateOf(initLic.buyerEmail) }
+                        var licStatusMsg by remember { mutableStateOf(if (initLic.isLifetimeActive) "Lifetime License Active (${initLic.licenseKey})" else "") }
+                        var licBusy by remember { mutableStateOf(false) }
+                        var ownerAutoOn by remember { mutableStateOf(initLic.merchantAutoVerifyEnabled) }
+                        val licScope = rememberCoroutineScope()
+
+                        SheetTitle("Lifetime License & Auto-UPI", "1-Device Lock & Owner Merchant Verifier")
+
+                        OutlinedTextField(
+                            value = storeFbUrl,
+                            onValueChange = { storeFbUrl = it },
+                            label = { Text("Store Firebase RTDB URL") },
+                            placeholder = { Text("https://your-project-default-rtdb.firebaseio.com") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = softFieldColors(),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = licEmailIn,
+                            onValueChange = { licEmailIn = it },
+                            label = { Text("Buyer Email") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = softFieldColors(),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = licKeyIn,
+                            onValueChange = { licKeyIn = it.uppercase() },
+                            label = { Text("Lifetime License Key (AURA-LIFE-XXXX-XXXX)") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = softFieldColors(),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            onClick = {
+                                AuraLicenseManager.saveStoreFirebaseUrl(context, storeFbUrl)
+                                licBusy = true
+                                licStatusMsg = "Verifying Lifetime License..."
+                                licScope.launch(Dispatchers.IO) {
+                                    val (_, msg) = AuraLicenseManager.activateLifetimeLicense(context, licKeyIn, licEmailIn)
+                                    withContext(Dispatchers.Main) {
+                                        licBusy = false
+                                        licStatusMsg = msg
+                                    }
+                                }
+                            },
+                            enabled = !licBusy,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = AuraColors.LavenderDeep),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (licBusy) "Verifying..." else "Activate Lifetime License", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        }
+                        if (licStatusMsg.isNotBlank()) {
+                            Text(licStatusMsg, color = AuraColors.InkPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        }
+
+                        HorizontalDivider(color = AuraColors.BorderHairline, modifier = Modifier.padding(vertical = 4.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Owner UPI Auto-Verifier", color = AuraColors.InkPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text("Turn ON only on merchant phone to auto-approve UPI payments from bank notifications", color = AuraColors.InkSecondary, fontSize = 11.sp)
+                            }
+                            Switch(
+                                checked = ownerAutoOn,
+                                onCheckedChange = { checked ->
+                                    ownerAutoOn = checked
+                                    AuraLicenseManager.saveStoreFirebaseUrl(context, storeFbUrl)
+                                    AuraLicenseManager.setMerchantAutoVerify(context, checked)
+                                }
+                            )
+                        }
+                        if (initLic.lastMerchantMatchLog.isNotBlank()) {
+                            Text("Last Auto-Verified: ${initLic.lastMerchantMatchLog}", color = AuraColors.MintText, fontSize = 11.sp)
+                        }
+                        Spacer(Modifier.height(14.dp))
+                    }
+
                     "engine" -> {
                         SheetTitle("AI Engine & Swarm", "Gemini Live & Dual-Mode Providers")
                         OutlinedTextField(
@@ -1547,7 +1661,6 @@ private fun MiniAuroraOrb(pulse: Float, modifier: Modifier = Modifier) {
 private fun SheetTitle(title: String, subtitle: String) {
     Column {
         Text(title, color = AuraColors.InkPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text(subtitle, color = AuraColors.InkSecondary, fontSize = 12.sp)
     }
 }
 
@@ -1566,7 +1679,6 @@ private fun SelectableRow(label: String, sub: String, selected: Boolean, onClick
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(label, color = if (selected) AuraColors.LavenderDeep else AuraColors.InkPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Text(sub, color = AuraColors.InkSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (selected) Icon(Icons.Rounded.Check, null, tint = AuraColors.LavenderDeep, modifier = Modifier.size(16.dp))
         }
@@ -1582,7 +1694,6 @@ private fun SoftToggleRow(title: String, subtitle: String, checked: Boolean, onC
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(title, color = AuraColors.InkPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Text(subtitle, color = AuraColors.InkSecondary, fontSize = 11.sp)
         }
         Spacer(Modifier.width(8.dp))
         Switch(
@@ -1643,11 +1754,6 @@ private fun CollapsiblePermGroup(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(item.title, color = AuraColors.InkPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                Text(
-                                    if (item.isGranted) "Granted & Ready" else item.description,
-                                    color = if (item.isGranted) AuraColors.MintText else AuraColors.InkSecondary,
-                                    fontSize = 10.sp
-                                )
                             }
                             Spacer(Modifier.width(8.dp))
                             Surface(

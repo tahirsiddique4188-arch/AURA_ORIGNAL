@@ -814,9 +814,9 @@ class SwarmOrchestrator(
 
     private fun completeTask(taskId: String, goal: String, summary: String) {
         val finished = _tasks.value.firstOrNull { it.taskId == taskId }
-        val hadRecovery = finished?.steps?.any { !it.success } == true
+        val hadRecovery = finished?.steps?.any { !it.succeeded } == true
         val lesson = if (hadRecovery) {
-            val workingTools = finished?.steps?.filter { it.success }?.map { it.action }?.distinct()?.takeLast(3)?.joinToString(" -> ").orEmpty()
+            val workingTools = finished?.steps?.filter { it.succeeded }?.map { it.action }?.distinct()?.takeLast(3)?.joinToString(" -> ").orEmpty()
             "Recovered after failure using: $workingTools"
         } else {
             summary.take(140)

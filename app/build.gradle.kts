@@ -24,8 +24,8 @@ android {
         applicationId = "com.auraos.tahir"
         minSdk = 24
         targetSdk = 35
-        versionCode = 42
-        versionName = "12.5.1"
+        versionCode = 50
+        versionName = "13.1.0"
 
         buildConfigField("String", "UPDATE_REPO", "\"$titanUpdateRepo\"")
         buildConfigField("String", "BUILD_STAMP", "\"$auraBuildStamp\"")

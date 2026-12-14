@@ -14,7 +14,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -169,6 +171,13 @@ fun AuraLiveAvatarCanvas(
                 outfitMain = Color(0xFF1E1B2E), outfitAccent = Color(0xFFA855F7),
                 skinLight = Color(0xFFFCECE2), skinShade = Color(0xFFEAC8B8)
             )
+            "shadow" -> AvatarPalette(
+                bgTop = Color(0xFFF2FBF7), bgBottom = Color(0xFFD8F3E8),
+                hairDark = Color(0xFF0F1A1C), hairLight = Color(0xFF284B47),
+                eyeMain = Color(0xFF059669), eyeGlow = Color(0xFF6EE7B7),
+                outfitMain = Color(0xFF132226), outfitAccent = Color(0xFF10B981),
+                skinLight = Color(0xFFFBEDE4), skinShade = Color(0xFFE7C8B8)
+            )
             else -> AvatarPalette( // ULTRON
                 bgTop = Color(0xFFF8F4F5), bgBottom = Color(0xFFECD8DC),
                 hairDark = Color(0xFF333945), hairLight = Color(0xFF8B95A5),
@@ -184,7 +193,7 @@ fun AuraLiveAvatarCanvas(
 
     Box(
         modifier = modifier
-            .size(248.dp)
+            .fillMaxSize()
             .shadow(
                 elevation = if (isSpeaking) 20.dp else 12.dp,
                 shape = frameShape,
@@ -192,15 +201,19 @@ fun AuraLiveAvatarCanvas(
                 spotColor = pal.eyeMain.copy(alpha = 0.38f)
             )
             .clip(frameShape)
-            .background(pal.bgTop)
+            .background(Brush.verticalGradient(listOf(pal.bgTop, pal.bgBottom)))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick
             ),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.BottomCenter
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+        ) {
             val w = size.width
             val h = size.height
             val cx = w * 0.5f

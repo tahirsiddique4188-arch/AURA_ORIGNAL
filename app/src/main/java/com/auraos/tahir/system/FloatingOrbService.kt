@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RadialGradient
 import android.graphics.RectF
@@ -16,6 +17,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
@@ -24,7 +26,9 @@ import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import com.auraos.tahir.MainActivity
+import com.auraos.tahir.config.AuraConfigStore
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.sin
 
 class FloatingOrbService : Service() {
@@ -58,6 +62,8 @@ class FloatingOrbService : Service() {
         instance = this
         if (orbView == null) {
             attachRoboticOrb()
+        } else {
+            orbView?.refreshVisualConfig()
         }
         return START_STICKY
     }
@@ -67,7 +73,7 @@ class FloatingOrbService : Service() {
         windowManager = wm
         val density = resources.displayMetrics.density
         val widthPx = (96 * density).toInt()
-        val heightPx = (92 * density).toInt()
+        val heightPx = (96 * density).toInt()
 
         restX = resources.displayMetrics.widthPixels - widthPx - (12 * density).toInt()
         restY = (170 * density).toInt()
@@ -145,6 +151,7 @@ class FloatingOrbService : Service() {
             val params = layoutParams ?: return@post
             val wm = windowManager ?: return@post
 
+            view.refreshVisualConfig()
             view.triggerAction(label)
 
             if (targetX != null && targetY != null) {
@@ -155,7 +162,7 @@ class FloatingOrbService : Service() {
 
             resetRunnable?.let { mainHandler.removeCallbacks(it) }
             val r = Runnable {
-                view.triggerAction("AURA Ready")
+                view.triggerAction("")
                 if (targetX != null && targetY != null) {
                     animateOrbTo(params.x, params.y, restX, restY, wm, view, params)
                 }
@@ -206,46 +213,59 @@ class FloatingOrbService : Service() {
 
 private class RoboticOrbView(context: Context) : View(context) {
 
+    private val configStore = AuraConfigStore(context.applicationContext)
     private val density = resources.displayMetrics.density
     private var phase = 0f
     private var rippleProgress = 1f
-    private var actionLabel = "AURA Ready"
+    private var actionLabel = ""
+    private var lastConfigSyncMs = 0L
+
+    private var visualMode = "orb"
+    private var soulId = "soft_aura"
+    private var primaryHex = "#5B5CE6"
+    private var accentHex = "#38BDF8"
+    private var isFemalePersona = true
 
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(45, 15, 23, 42)
+        color = Color.argb(46, 15, 23, 42)
     }
     private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 2.2f * density
+        strokeWidth = 2.4f * density
     }
     private val ripplePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 2.6f * density
     }
     private val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val visorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#0F172A")
+    private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
     }
     private val eyePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val footPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#8B8CF8")
-    }
     private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.argb(232, 15, 23, 42)
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        textSize = 9.5f * density
+        textSize = 9.0f * density
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     }
+    private val wavePath = Path()
+    private val clipCirclePath = Path()
 
     private val loopAnimator = ValueAnimator.ofFloat(0f, (2f * Math.PI).toFloat()).apply {
-        duration = 2600L
+        duration = 2800L
         repeatCount = ValueAnimator.INFINITE
         interpolator = LinearInterpolator()
         addUpdateListener {
             phase = it.animatedValue as Float
+            val now = SystemClock.uptimeMillis()
+            if (now - lastConfigSyncMs > 1200L) {
+                refreshVisualConfig()
+            }
             invalidate()
         }
     }
@@ -253,7 +273,40 @@ private class RoboticOrbView(context: Context) : View(context) {
     private var rippleAnimator: ValueAnimator? = null
 
     init {
+        refreshVisualConfig()
         loopAnimator.start()
+    }
+
+    fun refreshVisualConfig() {
+        lastConfigSyncMs = SystemClock.uptimeMillis()
+        runCatching {
+            val s = configStore.load()
+            visualMode = s.visualMode
+            soulId = s.soulId
+            when (soulId) {
+                "smart_friend" -> { // NOVA
+                    primaryHex = "#0EA5E9"; accentHex = "#38BDF8"; isFemalePersona = true
+                }
+                "life_partner" -> { // LYRA
+                    primaryHex = "#E11D48"; accentHex = "#FDA4AF"; isFemalePersona = true
+                }
+                "loyal_butler" -> { // APEX
+                    primaryHex = "#D97706"; accentHex = "#FDE68A"; isFemalePersona = false
+                }
+                "bold_symbiote" -> { // VEX
+                    primaryHex = "#9333EA"; accentHex = "#D8B4FE"; isFemalePersona = false
+                }
+                "stealth_shadow" -> { // SHADOW
+                    primaryHex = "#059669"; accentHex = "#6EE7B7"; isFemalePersona = false
+                }
+                "tactical_ultron" -> { // ULTRON
+                    primaryHex = "#DC2626"; accentHex = "#FCA5A5"; isFemalePersona = false
+                }
+                else -> { // AURA PRIME
+                    primaryHex = "#5B5CE6"; accentHex = "#38BDF8"; isFemalePersona = true
+                }
+            }
+        }
     }
 
     fun triggerAction(label: String) {
@@ -278,73 +331,190 @@ private class RoboticOrbView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val cx = width / 2f
-        val bobY = sin(phase) * (3f * density)
-        val cy = (33f * density) + bobY
-        val radius = 21f * density
+        val bobY = sin(phase) * (2.8f * density)
+        val cy = (38f * density) + bobY
+        val radius = 26f * density
+        val pColor = Color.parseColor(primaryHex)
+        val aColor = Color.parseColor(accentHex)
 
         // Tap Ripple Ring
         if (rippleProgress < 1f) {
-            val rRadius = radius + (18f * density * rippleProgress)
-            ripplePaint.color = Color.argb(((1f - rippleProgress) * 200).toInt(), 56, 189, 248)
+            val rRadius = radius + (16f * density * rippleProgress)
+            ripplePaint.color = Color.argb(
+                ((1f - rippleProgress) * 200).toInt(),
+                Color.red(aColor), Color.green(aColor), Color.blue(aColor)
+            )
             canvas.drawCircle(cx, cy, rRadius, ripplePaint)
         }
 
-        // Ambient Shadow
+        // Soft Ambient Floating Shadow
         canvas.drawOval(
-            RectF(cx - 14f * density, 57f * density, cx + 14f * density, 62f * density),
+            RectF(cx - 17f * density, 67f * density, cx + 17f * density, 72f * density),
             shadowPaint
         )
 
-        // Tiny Walking Hover-Feet
-        val leftFootY = 53f * density + sin(phase * 2f) * (2.5f * density)
-        val rightFootY = 53f * density - sin(phase * 2f) * (2.5f * density)
-        canvas.drawRoundRect(
-            RectF(cx - 10f * density, leftFootY, cx - 3f * density, leftFootY + 5f * density),
-            3f * density, 3f * density, footPaint
-        )
-        canvas.drawRoundRect(
-            RectF(cx + 3f * density, rightFootY, cx + 10f * density, rightFootY + 5f * density),
-            3f * density, 3f * density, footPaint
-        )
+        when (visualMode) {
+            "humanoid" -> drawFloatingHumanoid(canvas, cx, cy, radius, pColor, aColor)
+            "avatar" -> drawFloatingAvatar(canvas, cx, cy, radius, pColor, aColor)
+            else -> drawFloatingOrb(canvas, cx, cy, radius, pColor, aColor)
+        }
 
-        // 3D-Shaded Glossy Ceramic-Pearl Orb Body
+        // Optional Action Pill ONLY when actively executing an action
+        if (actionLabel.isNotBlank()) {
+            val pillTop = 74f * density
+            val pillWidth = (textPaint.measureText(actionLabel) + 14f * density).coerceAtLeast(50f * density)
+            val pillRect = RectF(cx - pillWidth / 2f, pillTop, cx + pillWidth / 2f, pillTop + 16f * density)
+            canvas.drawRoundRect(pillRect, 8f * density, 8f * density, pillPaint)
+            canvas.drawText(actionLabel, cx, pillTop + 11.5f * density, textPaint)
+        }
+    }
+
+    private fun drawFloatingOrb(canvas: Canvas, cx: Float, cy: Float, radius: Float, pColor: Int, aColor: Int) {
+        // Outer Glassy 3D Halo Rings
+        strokePaint.strokeWidth = 1.4f * density
+        strokePaint.color = Color.argb(105, Color.red(aColor), Color.green(aColor), Color.blue(aColor))
+        canvas.save()
+        canvas.rotate(phase * 28f, cx, cy)
+        canvas.drawOval(RectF(cx - radius * 1.18f, cy - radius * 0.72f, cx + radius * 1.18f, cy + radius * 0.72f), strokePaint)
+        canvas.restore()
+
+        // 3D Iridescent Sphere Body
         bodyPaint.shader = RadialGradient(
-            cx - radius * 0.35f,
-            cy - radius * 0.35f,
-            radius * 1.45f,
-            intArrayOf(Color.WHITE, Color.parseColor("#EDEFFE"), Color.parseColor("#A5B4FC")),
-            floatArrayOf(0f, 0.6f, 1f),
+            cx - radius * 0.32f,
+            cy - radius * 0.34f,
+            radius * 1.42f,
+            intArrayOf(Color.WHITE, aColor, pColor),
+            floatArrayOf(0f, 0.56f, 1f),
             Shader.TileMode.CLAMP
         )
         canvas.drawCircle(cx, cy, radius, bodyPaint)
 
-        // Outer Aurora Halo Stroke
-        haloPaint.shader = LinearGradient(
-            cx - radius, cy - radius, cx + radius, cy + radius,
-            Color.parseColor("#38BDF8"),
-            Color.parseColor("#5B5CE6"),
+        // Internal Animated Audio Wave
+        wavePath.reset()
+        val waveW = radius * 1.25f
+        for (i in 0..24) {
+            val t = i / 24f
+            val x = cx - waveW / 2f + t * waveW
+            val env = sin(t * Math.PI).toFloat()
+            val y = cy + sin(t * 9f + phase * 2f) * (5.2f * density) * env
+            if (i == 0) wavePath.moveTo(x, y) else wavePath.lineTo(x, y)
+        }
+        strokePaint.strokeWidth = 2.0f * density
+        strokePaint.color = Color.argb(235, 255, 255, 255)
+        canvas.drawPath(wavePath, strokePaint)
+
+        // Rim Highlight
+        haloPaint.shader = LinearGradient(cx - radius, cy - radius, cx + radius, cy + radius, aColor, pColor, Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, radius, haloPaint)
+    }
+
+    private fun drawFloatingHumanoid(canvas: Canvas, cx: Float, cy: Float, radius: Float, pColor: Int, aColor: Int) {
+        // Obsidian Holographic Medallion Background
+        bodyPaint.shader = RadialGradient(
+            cx, cy - radius * 0.1f, radius * 1.1f,
+            intArrayOf(Color.argb(120, Color.red(pColor), Color.green(pColor), Color.blue(pColor)), Color.parseColor("#0B132B"), Color.parseColor("#050A18")),
+            floatArrayOf(0f, 0.65f, 1f),
             Shader.TileMode.CLAMP
         )
-        canvas.drawCircle(cx, cy, radius, haloPaint)
+        canvas.drawCircle(cx, cy, radius, bodyPaint)
 
-        // Dark Glass Robotic Visor
-        val visorRect = RectF(cx - 13f * density, cy - 6.5f * density, cx + 13f * density, cy + 5.5f * density)
-        canvas.drawRoundRect(visorRect, 6f * density, 6f * density, visorPaint)
+        canvas.save()
+        clipCirclePath.reset()
+        clipCirclePath.addCircle(cx, cy, radius - 1.5f * density, Path.Direction.CW)
+        canvas.clipPath(clipCirclePath)
 
-        // Blinking Glowing Cyan Eyes
+        // Holographic Shoulders & Torso
+        accentPaint.shader = LinearGradient(cx, cy + 4f * density, cx, cy + radius, aColor, pColor, Shader.TileMode.CLAMP)
+        canvas.drawOval(RectF(cx - 17f * density, cy + 7f * density, cx + 17f * density, cy + radius + 12f * density), accentPaint)
+
+        // Holographic Head Silhouette
+        accentPaint.shader = RadialGradient(
+            cx, cy - 6f * density, 12f * density,
+            intArrayOf(Color.WHITE, aColor, pColor),
+            floatArrayOf(0f, 0.55f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawOval(RectF(cx - 9.2f * density, cy - 16.5f * density, cx + 9.2f * density, cy + 4.5f * density), accentPaint)
+
+        // Glowing Cyber Eyes
         val blink = sin(phase * 2f) > 0.94f
-        val eyeRadius = if (blink) 1f * density else 2.8f * density
-        val eyeColor = if (actionLabel == "AURA Ready") Color.parseColor("#7DD3FC") else Color.parseColor("#38BDF8")
-        eyePaint.color = eyeColor
-        val lookX = sin(phase) * (1.8f * density)
-        canvas.drawCircle(cx - 5f * density + lookX, cy - 0.5f * density, eyeRadius, eyePaint)
-        canvas.drawCircle(cx + 5f * density + lookX, cy - 0.5f * density, eyeRadius, eyePaint)
+        val eyeR = if (blink) 0.8f * density else 2.1f * density
+        val lookX = cos(phase) * (1.2f * density)
+        eyePaint.color = Color.WHITE
+        canvas.drawCircle(cx - 3.6f * density + lookX, cy - 6.5f * density, eyeR, eyePaint)
+        canvas.drawCircle(cx + 3.6f * density + lookX, cy - 6.5f * density, eyeR, eyePaint)
 
-        // Floating Action Pill Below Orb
-        val pillTop = 65f * density
-        val pillWidth = (textPaint.measureText(actionLabel) + 14f * density).coerceAtLeast(52f * density)
-        val pillRect = RectF(cx - pillWidth / 2f, pillTop, cx + pillWidth / 2f, pillTop + 17f * density)
-        canvas.drawRoundRect(pillRect, 9f * density, 9f * density, pillPaint)
-        canvas.drawText(actionLabel, cx, pillTop + 12f * density, textPaint)
+        // Holographic Scanning Ring
+        strokePaint.strokeWidth = 1.2f * density
+        strokePaint.color = Color.argb(150, Color.red(aColor), Color.green(aColor), Color.blue(aColor))
+        val scanY = cy - radius * 0.5f + ((sin(phase) + 1f) * 0.5f) * radius
+        canvas.drawLine(cx - radius, scanY, cx + radius, scanY, strokePaint)
+        canvas.restore()
+
+        // Glowing Persona Rim
+        haloPaint.shader = LinearGradient(cx - radius, cy - radius, cx + radius, cy + radius, aColor, pColor, Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, radius, haloPaint)
+    }
+
+    private fun drawFloatingAvatar(canvas: Canvas, cx: Float, cy: Float, radius: Float, pColor: Int, aColor: Int) {
+        // Soft Pearl Studio Circle
+        bodyPaint.shader = RadialGradient(
+            cx, cy - radius * 0.2f, radius * 1.15f,
+            intArrayOf(Color.WHITE, Color.parseColor("#F5F3FF"), Color.parseColor("#E0E7FF")),
+            floatArrayOf(0f, 0.65f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, radius, bodyPaint)
+
+        canvas.save()
+        clipCirclePath.reset()
+        clipCirclePath.addCircle(cx, cy, radius - 1.5f * density, Path.Direction.CW)
+        canvas.clipPath(clipCirclePath)
+
+        // Back Hair (Female) or Collar
+        accentPaint.shader = null
+        accentPaint.color = Color.parseColor("#2A2438")
+        if (isFemalePersona) {
+            canvas.drawOval(RectF(cx - 14.5f * density, cy - 17f * density, cx + 14.5f * density, cy + 16f * density), accentPaint)
+        }
+
+        // Shoulders / Outfit
+        accentPaint.color = pColor
+        canvas.drawOval(RectF(cx - 16.5f * density, cy + 9.5f * density, cx + 16.5f * density, cy + radius + 12f * density), accentPaint)
+
+        // Face Skin
+        accentPaint.color = Color.parseColor("#FDEEE5")
+        canvas.drawOval(RectF(cx - 9.8f * density, cy - 13.5f * density, cx + 9.8f * density, cy + 7.5f * density), accentPaint)
+
+        // Front Hair Bangs
+        accentPaint.color = Color.parseColor("#2A2438")
+        canvas.drawArc(RectF(cx - 10.6f * density, cy - 16.5f * density, cx + 10.6f * density, cy + 1.5f * density), 190f, 160f, true, accentPaint)
+
+        // Expressive Blinking Eyes
+        val blink = sin(phase * 2f) > 0.94f
+        val lookX = sin(phase) * (1.2f * density)
+        eyePaint.color = pColor
+        if (blink) {
+            strokePaint.strokeWidth = 1.4f * density
+            strokePaint.color = Color.parseColor("#2A2438")
+            canvas.drawLine(cx - 5.5f * density, cy - 3.0f * density, cx - 2.0f * density, cy - 3.0f * density, strokePaint)
+            canvas.drawLine(cx + 2.0f * density, cy - 3.0f * density, cx + 5.5f * density, cy - 3.0f * density, strokePaint)
+        } else {
+            canvas.drawCircle(cx - 3.8f * density + lookX, cy - 3.0f * density, 2.2f * density, eyePaint)
+            canvas.drawCircle(cx + 3.8f * density + lookX, cy - 3.0f * density, 2.2f * density, eyePaint)
+            eyePaint.color = Color.WHITE
+            canvas.drawCircle(cx - 4.4f * density + lookX, cy - 3.7f * density, 0.8f * density, eyePaint)
+            canvas.drawCircle(cx + 3.2f * density + lookX, cy - 3.7f * density, 0.8f * density, eyePaint)
+        }
+
+        // Subtle Warm Smile
+        strokePaint.strokeWidth = 1.3f * density
+        strokePaint.color = Color.parseColor("#D97777")
+        canvas.drawArc(RectF(cx - 3.0f * density, cy + 0.5f * density, cx + 3.0f * density, cy + 4.2f * density), 15f, 150f, false, strokePaint)
+        canvas.restore()
+
+        // Glowing Persona Rim
+        haloPaint.shader = LinearGradient(cx - radius, cy - radius, cx + radius, cy + radius, aColor, pColor, Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, radius, haloPaint)
     }
 }

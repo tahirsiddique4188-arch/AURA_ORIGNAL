@@ -142,11 +142,19 @@ class AuraMemoryStore(context: Context) {
             ),
             SoulProfile(
                 id = "bold_symbiote",
-                title = "Vex Shadow — Intense Protector",
+                title = "Vex — Intense Protector",
                 genderTag = "Male",
                 defaultVoice = "Fenrir",
                 description = "Fearless, dramatic, protective and high-intensity.",
-                systemBehavior = "Adopt the Vex Shadow persona: a bold, fiercely loyal, high-intensity male protector with sharp wit, protective attitude, and deep commanding confidence."
+                systemBehavior = "Adopt the Vex persona: a bold, fiercely loyal, high-intensity male protector with sharp wit, protective attitude, and deep commanding confidence."
+            ),
+            SoulProfile(
+                id = "stealth_shadow",
+                title = "Shadow — Stealth Recon Sentinel",
+                genderTag = "Male",
+                defaultVoice = "Puck",
+                description = "Quiet, sharp, observant covert intelligence specialist.",
+                systemBehavior = "Adopt the Shadow persona: a calm, razor-focused, stealthy male intelligence sentinel. Speak concisely with cool precision, heightened situational awareness, and silent reliability."
             ),
             SoulProfile(
                 id = "tactical_ultron",

@@ -1,0 +1,76 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "march7th.moc3",
+    "Textures": [
+      "textures/texture_00.png",
+      "textures/texture_01.png"
+    ],
+    "Physics": "march7th.physics3.json",
+    "DisplayInfo": "march7th.cdi3.json",
+    "Expressions": [
+      {
+        "Name": "Shy",
+        "File": "exp/1.exp3.json"
+      },
+      {
+        "Name": "Peace",
+        "File": "exp/2.exp3.json"
+      },
+      {
+        "Name": "Camera",
+        "File": "exp/3.exp3.json"
+      },
+      {
+        "Name": "Blush",
+        "File": "exp/4.exp3.json"
+      },
+      {
+        "Name": "Angry",
+        "File": "exp/5.exp3.json"
+      },
+      {
+        "Name": "Sad",
+        "File": "exp/6.exp3.json"
+      },
+      {
+        "Name": "Nervous",
+        "File": "exp/7.exp3.json"
+      },
+      {
+        "Name": "Starry",
+        "File": "exp/8.exp3.json"
+      }
+    ],
+    "Motions": {
+      "TapHead": [
+        {
+          "File": "motions/zhaiyan.motion3.json"
+        }
+      ],
+      "TapBody": [
+        {
+          "File": "motions/zhaoxiang.motion3.json"
+        }
+      ]
+    }
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": [
+        "ParamMouthOpenY"
+      ]
+    }
+  ],
+  "HitAreas": []
+}
